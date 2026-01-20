@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin Loan Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-orange-50 to-amber-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-2xl shadow-xl p-8">
+            <div class="flex items-center gap-3 mb-8">
+                <svg class="w-10 h-10 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <h1 class="text-3xl font-bold text-gray-800">Bitcoin Loan Manager</h1>
+            </div>
+
+            <!-- Input Section -->
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+                <div class="space-y-2">
+                    <label class="block text-sm font-semibold text-gray-700">Loan Amount (USD)</label>
+                    <input type="number" id="loanAmount" value="50000" step="1000" 
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-semibold text-gray-700">BTC Collateral</label>
+                    <input type="number" id="btcCollateral" value="1.5" step="0.01"
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-semibold text-gray-700">Bitcoin Price (USD)</label>
+                    <input type="number" id="btcPrice" value="100000" step="100"
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-semibold text-gray-700">Drawdown Percentage (%)</label>
+                    <input type="number" id="drawdownPercent" value="0" step="1" min="0" max="100"
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-semibold text-gray-700">USD to ZAR Exchange Rate</label>
+                    <input type="number" id="usdToZar" value="18.5" step="0.1"
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none">
+                </div>
+            </div>
+
+            <!-- Current Metrics -->
+            <div class="bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl p-6 mb-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Current Position</h2>
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-lg p-4">
+                        <p class="text-sm text-gray-600 mb-1">Collateral Value</p>
+                        <p id="collateralValue" class="text-2xl font-bold text-gray-800">$0</p>
+                    </div>
+                    <div id="ltvBox" class="bg-green-100 rounded-lg p-4">
+                        <p class="text-sm text-gray-600 mb-1">Loan-to-Value</p>
+                        <p id="ltvPercent" class="text-2xl font-bold text-green-600">0%</p>
+                    </div>
+                    <div class="bg-white rounded-lg p-4">
+                        <p class="text-sm text-gray-600 mb-1">Available Equity</p>
+                        <p id="availableEquity" class="text-2xl font-bold text-gray-800">$0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drawdown Scenario -->
+            <div id="drawdownSection" class="bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-6 border-2 border-red-200 hidden mb-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path>
+                    </svg>
+                    <span id="drawdownTitle">Drawdown Scenario</span>
+                </h2>
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-lg p-4">
+                        <p class="text-sm text-gray-600 mb-1">BTC Price After Drop</p>
+                        <p id="drawdownPrice" class="text-2xl font-bold text-gray-800">$0</p>
+                    </div>
+                    <div class="bg-white rounded-lg p-4">
+                        <p class="text-sm text-gray-600 mb-1">New Collateral Value</p>
+                        <p id="drawdownCollateralValue" class="text-2xl font-bold text-gray-800">$0</p>
+                    </div>
+                    <div id="drawdownLtvBox" class="bg-green-100 rounded-lg p-4">
+                        <p class="text-sm text-gray-600 mb-1">New LTV</p>
+                        <p id="drawdownLtv" class="text-2xl font-bold text-green-600">0%</p>
+                    </div>
+                </div>
+                <div class="mt-4 bg-white rounded-lg p-4">
+                    <p class="text-sm text-gray-600 mb-1">Equity Loss</p>
+                    <p id="equityLoss" class="text-xl font-bold text-red-600">$0</p>
+                </div>
+            </div>
+
+            <!-- Collateral Protection Options -->
+            <div id="protectionSection" class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 border-2 border-blue-200 hidden mb-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                    </svg>
+                    Collateral Protection Options
+                </h2>
+                <p class="text-sm text-gray-600 mb-4">Add collateral to reduce LTV and protect against liquidation:</p>
+                
+                <div class="grid md:grid-cols-3 gap-4" id="protectionOptions"></div>
+                
+                <p class="text-xs text-gray-500 mt-4" id="protectionNote"></p>
+            </div>
+
+            <!-- Risk Indicator -->
+            <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                <p class="text-sm text-gray-600">
+                    <strong>Risk Guide:</strong> 
+                    <span class="text-green-600 ml-2">&lt;50% - Low Risk</span>
+                    <span class="text-yellow-600 ml-2">50-70% - Medium Risk</span>
+                    <span class="text-red-600 ml-2">&gt;70% - High Risk</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
+        }
+
+        function getLTVColor(ltv) {
+            if (ltv < 50) return 'text-green-600';
+            if (ltv < 70) return 'text-yellow-600';
+            return 'text-red-600';
+        }
+
+        function getLTVBgColor(ltv) {
+            if (ltv < 50) return 'bg-green-100';
+            if (ltv < 70) return 'bg-yellow-100';
+            return 'bg-red-100';
+        }
+
+        function calculate() {
+            const loanAmount = parseFloat(document.getElementById('loanAmount').value) || 0;
+            const btcCollateral = parseFloat(document.getElementById('btcCollateral').value) || 0;
+            const btcPrice = parseFloat(document.getElementById('btcPrice').value) || 0;
+            const drawdownPercent = parseFloat(document.getElementById('drawdownPercent').value) || 0;
+            const usdToZar = parseFloat(document.getElementById('usdToZar').value) || 18.5;
+
+            const collateralValue = btcCollateral * btcPrice;
+            const loanToValue = (loanAmount / collateralValue) * 100;
+
+            // Update current metrics
+            document.getElementById('collateralValue').textContent = '$' + formatCurrency(collateralValue);
+            document.getElementById('ltvPercent').textContent = loanToValue.toFixed(2) + '%';
+            document.getElementById('availableEquity').textContent = '$' + formatCurrency(collateralValue - loanAmount);
+
+            const ltvBox = document.getElementById('ltvBox');
+            ltvBox.className = 'rounded-lg p-4 ' + getLTVBgColor(loanToValue);
+            document.getElementById('ltvPercent').className = 'text-2xl font-bold ' + getLTVColor(loanToValue);
+
+            // Drawdown scenario
+            if (drawdownPercent > 0) {
+                const drawdownPrice = btcPrice * (1 - drawdownPercent / 100);
+                const drawdownCollateralValue = btcCollateral * drawdownPrice;
+                const drawdownLTV = (loanAmount / drawdownCollateralValue) * 100;
+
+                document.getElementById('drawdownSection').classList.remove('hidden');
+                document.getElementById('drawdownTitle').textContent = `Drawdown Scenario (${drawdownPercent}% drop)`;
+                document.getElementById('drawdownPrice').textContent = '$' + formatCurrency(drawdownPrice);
+                document.getElementById('drawdownCollateralValue').textContent = '$' + formatCurrency(drawdownCollateralValue);
+                document.getElementById('drawdownLtv').textContent = drawdownLTV.toFixed(2) + '%';
+                document.getElementById('equityLoss').textContent = '-$' + formatCurrency(collateralValue - drawdownCollateralValue);
+
+                const drawdownLtvBox = document.getElementById('drawdownLtvBox');
+                drawdownLtvBox.className = 'rounded-lg p-4 ' + getLTVBgColor(drawdownLTV);
+                document.getElementById('drawdownLtv').className = 'text-2xl font-bold ' + getLTVColor(drawdownLTV);
+
+                // Protection options
+                if (drawdownLTV > 50) {
+                    document.getElementById('protectionSection').classList.remove('hidden');
+                    document.getElementById('protectionNote').textContent = `* Calculations based on post-drawdown BTC price of $${formatCurrency(drawdownPrice)}`;
+
+                    const targets = [
+                        { ltv: 70, label: 'Minimum', color: 'yellow' },
+                        { ltv: 60, label: 'Moderate', color: 'blue' },
+                        { ltv: 50, label: 'Conservative', color: 'green' }
+                    ];
+
+                    let optionsHTML = '';
+                    targets.forEach(target => {
+                        const requiredCollateralValue = loanAmount / (target.ltv / 100);
+                        const additionalBTC = Math.max(0, (requiredCollateralValue - drawdownCollateralValue) / drawdownPrice);
+                        const newLTV = (loanAmount / (drawdownCollateralValue + (additionalBTC * drawdownPrice))) * 100;
+                        const usdValue = additionalBTC * drawdownPrice;
+                        const zarValue = usdValue * usdToZar;
+
+                        optionsHTML += `
+                            <div class="bg-white rounded-lg p-4 border-2 border-${target.color}-200">
+                                <div class="flex items-center justify-between mb-2">
+                                    <h3 class="font-bold text-gray-800">${target.label}</h3>
+                                    <span class="text-xs bg-${target.color}-100 text-${target.color}-700 px-2 py-1 rounded">Target ${target.ltv}% LTV</span>
+                                </div>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Add BTC:</span>
+                                        <span class="font-bold text-gray-800">${additionalBTC.toFixed(4)}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">USD Value:</span>
+                                        <span class="font-bold text-gray-800">$${formatCurrency(usdValue)}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">ZAR Value:</span>
+                                        <span class="font-bold text-gray-800">R${formatCurrency(zarValue)}</span>
+                                    </div>
+                                    <div class="flex justify-between pt-2 border-t">
+                                        <span class="text-gray-600">New LTV:</span>
+                                        <span class="font-bold text-${target.color}-600">${newLTV.toFixed(2)}%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Total BTC:</span>
+                                        <span class="font-bold text-gray-800">${(btcCollateral + additionalBTC).toFixed(4)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    document.getElementById('protectionOptions').innerHTML = optionsHTML;
+                } else {
+                    document.getElementById('protectionSection').classList.add('hidden');
+                }
+            } else {
+                document.getElementById('drawdownSection').classList.add('hidden');
+                document.getElementById('protectionSection').classList.add('hidden');
+            }
+        }
+
+        // Add event listeners
+        document.getElementById('loanAmount').addEventListener('input', calculate);
+        document.getElementById('btcCollateral').addEventListener('input', calculate);
+        document.getElementById('btcPrice').addEventListener('input', calculate);
+        document.getElementById('drawdownPercent').addEventListener('input', calculate);
+        document.getElementById('usdToZar').addEventListener('input', calculate);
+
+        // Initial calculation
+        calculate();
+    </script>
+</body>
+</html>
